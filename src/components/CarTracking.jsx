@@ -19,7 +19,16 @@ import {
 } from "../utils/tracking.js";
 import "./CarTrackingForm.css";
 
-export default function CarTracker({ isAdmin = false, theme, palette }) {
+export default function CarTracker({
+  isAdmin = false,
+  theme,
+  palette,
+  source = "car",
+  trackerName = "Car tracker",
+}) {
+  const isRapido = source === "rapido";
+  const canEdit = isAdmin;
+  const maxFuelFills = isRapido ? 2 : MAX_CNG;
   const [date, setDate] = useState(TODAY);
   const [day, setDay] = useState(() => DAYS[new Date(`${TODAY}T00:00:00`).getDay()]);
   const [trips, setTrips] = useState([newTrip()]);
@@ -36,7 +45,7 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
   const [initialLoading, setInitialLoading] = useState(true);
   const refresh = async () => {
     try {
-      const sheet = await loadSheet();
+      const sheet = await loadSheet(source);
       setEntries(sheet.entries);
     } catch (error) {
       setMsg({
@@ -49,7 +58,7 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
       setInitialLoading(false);
     }
   };
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => { refresh(); }, [source]);
 
   useEffect(() => {
     if (selectedRecord && recordDialog.current && !recordDialog.current.open) {
@@ -64,9 +73,20 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
   );
   const rows = useMemo(
     () => entries
-      .map((e) => ({ ...e, ...calcEntry(e.trips, e.cng) }))
+      .map((entry) => {
+        const calculated = calcEntry(entry.trips, entry.cng);
+        if (!isRapido) return { ...entry, ...calculated };
+
+        return {
+          ...entry,
+          ...calculated,
+          totalTrips: entry.reportedTotalTrips ?? calculated.totalTrips,
+          tripAmount: entry.reportedTripAmount ?? calculated.tripAmount,
+          profit: entry.reportedProfit ?? calculated.profit,
+        };
+      })
       .sort((a, b) => b.date.localeCompare(a.date)),
-    [entries]
+    [entries, isRapido]
   );
   const hasRecordRange = Boolean(recordsFrom && recordsTo);
   const validRecordRange = hasRecordRange && recordsFrom <= recordsTo;
@@ -135,9 +155,17 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
     if (!date) return fail("Choose a date.");
     if (trips.some((trip) => trip.amount !== "" && !Number.isFinite(Number(trip.amount)))
       || cngs.some((fill) => fill.amount !== "" && !Number.isFinite(Number(fill.amount)))) {
-      return fail("Trip and CNG amounts must be valid numbers.");
+      return fail(`Trip and ${isRapido ? "petrol" : "CNG"} amounts must be valid numbers.`);
     }
-    if (!live.totalTrips && !live.cngFills) return fail("Add at least one trip or CNG fill.");
+    if (isRapido && [...trips, ...cngs].some((item) => item.amount !== "" && Number(item.amount) < 0)) {
+      return fail("Rapido trip and petrol amounts cannot be negative.");
+    }
+    if (!live.totalTrips && !live.cngFills) {
+      return fail(`Add at least one trip or ${isRapido ? "petrol fill" : "CNG fill"}.`);
+    }
+    if (isRapido && cngs.filter((fill) => fill.amount !== "").length > maxFuelFills) {
+      return fail(`Rapido supports up to ${maxFuelFills} petrol fills.`);
+    }
     if (entries.some((e) => e.date === date)) return fail("This date is already saved. Edit it in the sheet.");
 
     setBusy(true);
@@ -150,8 +178,13 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
         })),
         cng: cngs.filter((c) => c.amount !== "").map((c) => Number(c.amount)),
         cngNotes: cngs.filter((c) => c.amount !== "").map((c) => c.note),
+      }, source);
+      setMsg({
+        type: "ok",
+        text: isRapido
+          ? `Save request sent for ${date}. Refresh to verify the sheet update.`
+          : `Saved ${date} to the sheet.`,
       });
-      setMsg({ type: "ok", text: `Saved ${date} to the sheet.` });
       setDate(""); setDay(""); setTrips([newTrip()]); setCngs([newCng()]);
       setTimeout(refresh, 1500);
     } catch {
@@ -164,9 +197,19 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
     if (!editing) return;
     if (editing.trips.some((trip) => trip.amount !== "" && !Number.isFinite(Number(trip.amount)))
       || editing.cngs.some((fill) => fill.amount !== "" && !Number.isFinite(Number(fill.amount)))) {
-      return fail("Trip and CNG amounts must be valid numbers.");
+      return fail(`Trip and ${isRapido ? "petrol" : "CNG"} amounts must be valid numbers.`);
     }
-    if (!editLive.totalTrips && !editLive.cngFills) return fail("Add at least one trip or CNG fill.");
+    if (isRapido && [...editing.trips, ...editing.cngs].some(
+      (item) => item.amount !== "" && Number(item.amount) < 0
+    )) {
+      return fail("Rapido trip and petrol amounts cannot be negative.");
+    }
+    if (!editLive.totalTrips && !editLive.cngFills) {
+      return fail(`Add at least one trip or ${isRapido ? "petrol fill" : "CNG fill"}.`);
+    }
+    if (isRapido && editing.cngs.filter((fill) => fill.amount !== "").length > maxFuelFills) {
+      return fail(`Rapido supports up to ${maxFuelFills} petrol fills.`);
+    }
 
     setBusy(true);
     try {
@@ -179,13 +222,28 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
         })),
         cng: editing.cngs.filter((fill) => fill.amount !== "").map((fill) => Number(fill.amount)),
         cngNotes: editing.cngs.filter((fill) => fill.amount !== "").map((fill) => fill.note),
-      });
+      }, source);
       setEntries((current) => current.map((entry) => entry.date === editing.date
         && entry.sheet === editing.sheet
-        ? { ...entry, day: editing.day, trips: editing.trips, cng: editing.cngs }
+        ? {
+          ...entry,
+          day: editing.day,
+          trips: editing.trips,
+          cng: editing.cngs,
+          ...(isRapido ? {
+            reportedTotalTrips: editLive.totalTrips,
+            reportedTripAmount: editLive.tripAmount,
+            reportedProfit: editLive.profit,
+          } : {}),
+        }
         : entry));
       setEditing(null);
-      setMsg({ type: "ok", text: `Updated ${editing.date}.` });
+      setMsg({
+        type: "ok",
+        text: isRapido
+          ? `Update request sent for ${editing.date}. Refresh to verify the sheet update.`
+          : `Updated ${editing.date}.`,
+      });
       setTimeout(refresh, 1500);
     } catch {
       fail("Could not update. Check your internet and try again.");
@@ -199,19 +257,19 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
   };
 
   if (initialLoading) {
-    return <TrackerLoadingScreen theme={theme} palette={palette} />;
+    return <TrackerLoadingScreen theme={theme} palette={palette} source={source} />;
   }
 
   return (
-    <main className="ct" data-theme={theme} data-palette={palette}>
+    <main className="ct" data-theme={theme} data-palette={palette} data-source={source}>
       <header className="app-header">
         <div>
           <span className="app-eyebrow">YOUR DAILY DRIVE</span>
-          <h1>Car tracker · {CURRENT_MONTH_LABEL}</h1>
+          <h1>{trackerName} · {CURRENT_MONTH_LABEL}</h1>
         </div>
       </header>
 
-      {isAdmin && (
+      {canEdit && (
         <>
       <section className="card">
         <div className="two">
@@ -245,7 +303,7 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
             <div>
               <label htmlFor={`t${t.id}`}>Trip {i + 1} amount</label>
               <div className="amount-control">
-                <select
+                {!isRapido && <select
                   aria-label={`Choose preset amount for trip ${i + 1}`}
                   value={["580", "870"].includes(String(t.amount)) ? String(t.amount) : ""}
                   onChange={(e) => {
@@ -255,19 +313,21 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
                   <option value="">Preset</option>
                   <option value="870">₹870</option>
                   <option value="580">₹580</option>
-                </select>
+                </select>}
                 <input id={`t${t.id}`} type="text" inputMode="decimal" value={t.amount}
                   placeholder="Or enter amount"
                 onChange={(e) => setTrip(t.id, { amount: e.target.value })} />
               </div>
-              <label htmlFor={`tn${t.id}`}>Trip {i + 1} note</label>
-              <input id={`tn${t.id}`} type="text" value={t.note}
-                onChange={(e) => setTrip(t.id, { note: e.target.value })} placeholder="Optional note" />
+                {!isRapido && <>
+                  <label htmlFor={`tn${t.id}`}>Trip {i + 1} note</label>
+                  <input id={`tn${t.id}`} type="text" value={t.note}
+                    onChange={(e) => setTrip(t.id, { note: e.target.value })} placeholder="Optional note" />
+                </>}
             </div>
-            <label className="paid">
-              <input type="checkbox" checked={t.paid} onChange={(e) => setTrip(t.id, { paid: e.target.checked })} />
-              Paid
-            </label>
+              {!isRapido && <label className="paid">
+                <input type="checkbox" checked={t.paid} onChange={(e) => setTrip(t.id, { paid: e.target.checked })} />
+                Paid
+              </label>}
             <button type="button" className="x" aria-label={`Remove trip ${i + 1}`} onClick={() => delTrip(t.id)}>×</button>
           </div>
         ))}
@@ -286,33 +346,40 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
                 <path d="M11.5 8.5 10 10.7h1.5l-1 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            CNG
+            {isRapido ? "Petrol" : "CNG"}
           </span>
           <span>{live.cngFills} · {inr(live.cngAmount)}</span>
         </h2>
         {cngs.map((c, i) => (
           <div className="row" key={c.id}>
             <div>
-              <label htmlFor={`c${c.id}`}>CNG fill {i + 1}</label>
+              <label htmlFor={`c${c.id}`}>{isRapido ? "Petrol" : "CNG"} fill {i + 1}</label>
               <input id={`c${c.id}`} type="text" inputMode="decimal" min="0" value={c.amount}
                 onChange={(e) => setCng(c.id, e.target.value)} />
-              <label htmlFor={`cn${c.id}`}>CNG fill {i + 1} note</label>
-              <input id={`cn${c.id}`} type="text" value={c.note}
-                onChange={(e) => setCngs(cngs.map((fill) => fill.id === c.id
-                  ? { ...fill, note: e.target.value } : fill))} placeholder="Optional note" />
+              {!isRapido && <>
+                <label htmlFor={`cn${c.id}`}>CNG fill {i + 1} note</label>
+                <input id={`cn${c.id}`} type="text" value={c.note}
+                  onChange={(e) => setCngs(cngs.map((fill) => fill.id === c.id
+                    ? { ...fill, note: e.target.value } : fill))} placeholder="Optional note" />
+              </>}
             </div>
-            <button type="button" className="x" aria-label={`Remove CNG fill ${i + 1}`} onClick={() => delCng(c.id)}>×</button>
+            <button type="button" className="x" aria-label={`Remove ${isRapido ? "petrol" : "CNG"} fill ${i + 1}`} onClick={() => delCng(c.id)}>×</button>
           </div>
         ))}
-        <button type="button" className="add" disabled={cngs.length >= MAX_CNG}
+        <button type="button" className="add" disabled={cngs.length >= maxFuelFills}
           onClick={() => setCngs([...cngs, newCng()])}>
-          + Add CNG fill ({cngs.length}/{MAX_CNG})
+          + Add {isRapido ? "petrol" : "CNG"} fill ({cngs.length}/{maxFuelFills})
         </button>
       </section>
 
       <section className="card">
         <h2>This entry</h2>
-        <Stats items={[
+        <Stats items={isRapido ? [
+          ["Total trips", live.totalTrips],
+          ["Total amount", inr(live.tripAmount)],
+          ["Petrol amount", inr(live.cngAmount)],
+          ["Total profit", inr(live.profit)],
+        ] : [
           ["Profit (trips − CNG)", inr(live.profit)],
           ["Paid amount", inr(live.paidAmount)],
           ["Remaining to pay", inr(live.remaining)],
@@ -320,12 +387,13 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
         ]} />
       </section>
 
-      <p className={`msg ${msg.type}`} role="status">{msg.text}</p>
       <button type="button" className="save" disabled={busy} onClick={save}>
         {busy ? "Saving…" : "Save to sheet"}
       </button>
         </>
       )}
+
+      <p className={`msg ${msg.type}`} role="status">{msg.text}</p>
 
       {!isAdmin && (
         <section className="card">
@@ -343,7 +411,13 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
       )}
       <h2 className="gap">{monthLabel} totals <button className="link" onClick={refresh}>Refresh</button></h2>
       <section className="card">
-        <Stats items={[
+        <Stats items={isRapido ? [
+          ["Days worked", month.days],
+          ["Total trips", month.totalTrips],
+          ["Total amount", inr(month.tripAmount)],
+          ["Petrol amount", inr(month.cngAmount)],
+          ["Total profit", inr(month.profit)],
+        ] : [
           ["Days worked", month.days],
           ["Total trips", month.totalTrips],
           ["Trip amount", inr(month.tripAmount)],
@@ -407,7 +481,13 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
         <section className="card">
           <h2>Selected range totals</h2>
           <p className="range-caption">{recordsFrom} to {recordsTo}</p>
-          <Stats items={[
+          <Stats items={isRapido ? [
+            ["Days worked", selectedTotals.days],
+            ["Total trips", selectedTotals.totalTrips],
+            ["Total amount", inr(selectedTotals.tripAmount)],
+            ["Petrol amount", inr(selectedTotals.cngAmount)],
+            ["Total profit", inr(selectedTotals.profit)],
+          ] : [
             ["Days worked", selectedTotals.days],
             ["Total trips", selectedTotals.totalTrips],
             ["Trip amount", inr(selectedTotals.tripAmount)],
@@ -436,6 +516,8 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
         validRecordRange={validRecordRange}
         visibleRows={visibleRows}
         entriesCount={rows.length}
+        canEdit={canEdit}
+        isRapido={isRapido}
         onSelectRecord={setSelectedRecord}
         onEditRecord={startEditing}
       />
@@ -443,11 +525,13 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
         dialogRef={recordDialog}
         selectedRecord={selectedRecord}
         isAdmin={isAdmin}
+        canEdit={canEdit}
+        isRapido={isRapido}
         onClose={() => setSelectedRecord(null)}
         onEdit={startEditing}
       />
 
-      {isAdmin && editing && (
+      {canEdit && editing && (
         <EditEntryForm
           editing={editing}
           editLive={editLive}
@@ -457,6 +541,7 @@ export default function CarTracker({ isAdmin = false, theme, palette }) {
           delEditTrip={delEditTrip}
           setEditCng={setEditCng}
           delEditCng={delEditCng}
+          isRapido={isRapido}
           onSave={updateSavedEntry}
         />
       )}

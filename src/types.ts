@@ -7,4 +7,4 @@ export type User = {
 };
 
 export type Theme = "light" | "dark";
-export type Palette = "classic" | "maroon";
+export type Palette = "classic" | "maroon" | "rapido";

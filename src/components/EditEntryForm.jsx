@@ -10,8 +10,11 @@ export default function EditEntryForm({
   delEditTrip,
   setEditCng,
   delEditCng,
+  isRapido = false,
   onSave,
 }) {
+  const maxFuelFills = isRapido ? 2 : MAX_CNG;
+
   return (
     <section className="card edit-form">
       <h2>Edit entry · {editing.date}</h2>
@@ -38,7 +41,7 @@ export default function EditEntryForm({
               <div>
                 <label htmlFor={`et${trip.id}`}>Trip {index + 1} amount</label>
                 <div className="amount-control">
-                  <select
+                  {!isRapido && <select
                     aria-label={`Choose preset amount for trip ${index + 1}`}
                     value={["580", "870"].includes(String(trip.amount)) ? String(trip.amount) : ""}
                     onChange={(event) => {
@@ -48,23 +51,25 @@ export default function EditEntryForm({
                     <option value="">Preset</option>
                     <option value="870">₹870</option>
                     <option value="580">₹580</option>
-                  </select>
+                  </select>}
                   <input id={`et${trip.id}`} type="text" inputMode="decimal" value={trip.amount}
                     placeholder="Or enter amount"
                     onChange={(event) => setEditTrip(trip.id, { amount: event.target.value })} />
                 </div>
               </div>
-              <label className="paid">
+              {!isRapido && <label className="paid">
                 <input type="checkbox" checked={trip.paid}
                   onChange={(event) => setEditTrip(trip.id, { paid: event.target.checked })} />
                 Paid
-              </label>
+              </label>}
               <button type="button" className="x" aria-label={`Remove trip ${index + 1}`}
                 onClick={() => delEditTrip(trip.id)}>×</button>
             </div>
-            <label htmlFor={`etn${trip.id}`}>Trip {index + 1} note</label>
-            <input id={`etn${trip.id}`} type="text" value={trip.note}
-              onChange={(event) => setEditTrip(trip.id, { note: event.target.value })} placeholder="Optional note" />
+            {!isRapido && <>
+              <label htmlFor={`etn${trip.id}`}>Trip {index + 1} note</label>
+              <input id={`etn${trip.id}`} type="text" value={trip.note}
+                onChange={(event) => setEditTrip(trip.id, { note: event.target.value })} placeholder="Optional note" />
+            </>}
           </div>
         ))}
         <button type="button" className="add" disabled={editing.trips.length >= MAX_TRIPS}
@@ -82,7 +87,7 @@ export default function EditEntryForm({
                 <path d="M11.5 8.5 10 10.7h1.5l-1 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            CNG
+            {isRapido ? "Petrol" : "CNG"}
           </span>
           <span>{editLive.cngFills} · {inr(editLive.cngAmount)}</span>
         </h2>
@@ -90,21 +95,23 @@ export default function EditEntryForm({
           <div className="edit-item" key={fill.id}>
             <div className="row">
               <div>
-                <label htmlFor={`ec${fill.id}`}>CNG fill {index + 1}</label>
+                <label htmlFor={`ec${fill.id}`}>{isRapido ? "Petrol" : "CNG"} fill {index + 1}</label>
                 <input id={`ec${fill.id}`} type="text" inputMode="decimal" value={fill.amount}
                   onChange={(event) => setEditCng(fill.id, { amount: event.target.value })} />
               </div>
-              <button type="button" className="x" aria-label={`Remove CNG fill ${index + 1}`}
+              <button type="button" className="x" aria-label={`Remove ${isRapido ? "petrol" : "CNG"} fill ${index + 1}`}
                 onClick={() => delEditCng(fill.id)}>×</button>
             </div>
-            <label htmlFor={`ecn${fill.id}`}>CNG fill {index + 1} note</label>
-            <input id={`ecn${fill.id}`} type="text" value={fill.note}
-              onChange={(event) => setEditCng(fill.id, { note: event.target.value })} placeholder="Optional note" />
+            {!isRapido && <>
+              <label htmlFor={`ecn${fill.id}`}>CNG fill {index + 1} note</label>
+              <input id={`ecn${fill.id}`} type="text" value={fill.note}
+                onChange={(event) => setEditCng(fill.id, { note: event.target.value })} placeholder="Optional note" />
+            </>}
           </div>
         ))}
-        <button type="button" className="add" disabled={editing.cngs.length >= MAX_CNG}
+        <button type="button" className="add" disabled={editing.cngs.length >= maxFuelFills}
           onClick={() => setEditing({ ...editing, cngs: [...editing.cngs, newCng()] })}>
-          + Add CNG fill ({editing.cngs.length}/{MAX_CNG})
+          + Add {isRapido ? "petrol" : "CNG"} fill ({editing.cngs.length}/{maxFuelFills})
         </button>
       </section>
       <div className="edit-actions">

@@ -1,14 +1,15 @@
-export default function TrackerLoadingScreen({ theme, palette }) {
+export default function TrackerLoadingScreen({ theme, palette, source = "car" }) {
   return (
     <main
       className="ct ct-loading"
       data-theme={theme}
       data-palette={palette}
+      data-source={source}
       aria-live="polite"
       aria-busy="true"
     >
       <header className="loading-topbar">
-        <span className="loading-brand">CAR TRACKER</span>
+        <span className="loading-brand">{source === "rapido" ? "RAPIDO TRACKER" : "CAR TRACKER"}</span>
       </header>
       <div className="loading-scene">
         <div className="loading-sun" />

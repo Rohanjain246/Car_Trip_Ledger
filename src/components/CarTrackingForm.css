@@ -277,6 +277,25 @@
     linear-gradient(145deg, #fff8fa 0%, #f9eef2 52%, #f4e8ef 100%);
 }
 
+.ct[data-theme="light"][data-palette="rapido"] {
+  --bg: #fff8df;
+  --card: #fffdf5;
+  --ink: #332700;
+  --mute: #766331;
+  --line: #eadcae;
+  --accent: #8d6400;
+  --accent-hover: #745100;
+  --accent-ink: #2e2200;
+  --cng: #9a6e00;
+  --danger: #b42318;
+  --field: #fffef9;
+  --shadow: 0 10px 28px rgb(112 82 0 / 9%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(255 199 0 / 20%), transparent 42%),
+    radial-gradient(ellipse at 92% 18%, rgb(243 174 0 / 13%), transparent 38%),
+    linear-gradient(145deg, #fffbea 0%, #fff5d5 52%, #ffefbf 100%);
+}
+
 .ct[data-theme="dark"][data-palette="classic"] {
   --bg: #101916;
   --card: #19241f;
@@ -297,9 +316,40 @@
     linear-gradient(145deg, #14201b 0%, #101614 52%, #151a22 100%);
 }
 
+.ct[data-theme="dark"][data-palette="rapido"] {
+  --bg: #211b08;
+  --card: #2c250f;
+  --ink: #fff4cc;
+  --mute: #d6c58e;
+  --line: #51451f;
+  --accent: #ffd21f;
+  --accent-hover: #ffe05c;
+  --accent-ink: #332500;
+  --cng: #ffba26;
+  --danger: #ff929a;
+  --field: #211b0d;
+  --shadow: 0 10px 30px rgb(0 0 0 / 32%);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(218 167 0 / 24%), transparent 42%),
+    radial-gradient(ellipse at 92% 18%, rgb(174 123 0 / 18%), transparent 38%),
+    linear-gradient(145deg, #302707 0%, #211b08 52%, #261c05 100%);
+}
+
+.ct[data-theme="dark"][data-palette="rapido"] .trip .section-icon,
+.ct[data-theme="dark"][data-palette="rapido"] .cng .section-icon {
+  background: linear-gradient(145deg, #715a12, #54420b);
+  color: #ffe37a;
+}
+
 .ct[data-palette="classic"] .trip .section-icon {
   background: linear-gradient(145deg, #d7f8e8, #9fe2c4);
   color: #08745c;
+}
+
+.ct[data-palette="rapido"] .trip .section-icon,
+.ct[data-palette="rapido"] .cng .section-icon {
+  background: linear-gradient(145deg, #fff0a6, #ffd33f);
+  color: #765300;
 }
 
 .ct[data-palette="classic"] .cng .section-icon {
@@ -1291,4 +1341,64 @@
   .ct .paid {
     font-size: 0.86rem;
   }
+}
+
+.ct[data-source="rapido"] .amount-control {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ct-loading[data-palette="rapido"][data-theme="light"] {
+  --bg: #fff8df;
+  --ink: #332700;
+  --mute: #766331;
+  --accent: #8d6400;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgb(255 212 54 / 55%), transparent 48%),
+    linear-gradient(155deg, #fffbea 0%, #fff5d5 54%, #ffefbf 100%);
+}
+
+.ct-loading[data-palette="rapido"][data-theme="light"] .loading-scene {
+  border-color: rgb(255 255 255 / 85%);
+  background: linear-gradient(180deg, #ffe58a 0%, #ffd84c 58%, #eeb916 100%);
+}
+
+.ct-loading[data-palette="rapido"][data-theme="light"] .loading-hill-back { background: #d9b945; }
+.ct-loading[data-palette="rapido"][data-theme="light"] .loading-hill-front { background: #b99117; }
+.ct-loading[data-palette="rapido"][data-theme="light"] .loading-road { background: #4a3b0d; }
+.ct-loading[data-palette="rapido"][data-theme="light"] .road-dash { background: #fff0a8; }
+.ct-loading[data-palette="rapido"][data-theme="light"] .loading-car {
+  color: #d29a00;
+  --car-glass: #fff9d8;
+  --car-highlight: #ffe67a;
+  --car-wheel: #493606;
+  --car-hub: #fff4bf;
+  --car-light: #fff8de;
+}
+
+.ct-loading[data-palette="rapido"][data-theme="dark"] {
+  --bg: #211b08;
+  --ink: #fff4cc;
+  --mute: #d6c58e;
+  --accent: #ffd21f;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgb(218 167 0 / 32%), transparent 48%),
+    linear-gradient(155deg, #302707 0%, #211b08 54%, #261c05 100%);
+}
+
+.ct-loading[data-palette="rapido"][data-theme="dark"] .loading-scene {
+  border-color: rgb(255 228 132 / 22%);
+  background: linear-gradient(180deg, #80661a 0%, #66510f 58%, #4c3b0a 100%);
+}
+
+.ct-loading[data-palette="rapido"][data-theme="dark"] .loading-hill-back { background: #6f5b1b; }
+.ct-loading[data-palette="rapido"][data-theme="dark"] .loading-hill-front { background: #59470f; }
+.ct-loading[data-palette="rapido"][data-theme="dark"] .loading-road { background: #1b1608; }
+.ct-loading[data-palette="rapido"][data-theme="dark"] .road-dash { background: #ffe37a; }
+.ct-loading[data-palette="rapido"][data-theme="dark"] .loading-car {
+  color: #ffd21f;
+  --car-glass: #fff0a6;
+  --car-highlight: #ffdf57;
+  --car-wheel: #251b04;
+  --car-hub: #fff4bf;
+  --car-light: #fff8de;
 }

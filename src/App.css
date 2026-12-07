@@ -499,6 +499,10 @@
   background: linear-gradient(135deg, #d784a0 0 50%, #25151d 50%);
 }
 
+.appearance-choice.rapido-choice > span:first-child {
+  background: linear-gradient(135deg, #ffd33f 0 50%, #b98100 50%);
+}
+
 .appearance-choice[aria-pressed="true"] {
   background: #fff;
   color: #174f43;
@@ -1823,6 +1827,14 @@
 
 .portal-shell[data-theme="dark"][data-palette="maroon"] .welcome-banner {
   background: linear-gradient(130deg, #653248 0%, #482538 100%);
+}
+
+@media (max-width: 650px) {
+  .appearance-choice {
+    gap: 3px;
+    padding: 0 4px;
+    font-size: 9px;
+  }
 }
 
 @media (max-width: 390px) {

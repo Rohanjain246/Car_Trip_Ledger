@@ -4,6 +4,8 @@ export default function RecordDetailsDialog({
   dialogRef,
   selectedRecord,
   isAdmin,
+  canEdit = isAdmin,
+  isRapido = false,
   onClose,
   onEdit,
 }) {
@@ -45,65 +47,81 @@ export default function RecordDetailsDialog({
         </button>
       </div>
 
-      <section className="detail-group">
-        <h3>
-          Yellanka trips
-          <span className="detail-group-count">{yellankaTrips.length} · {inr(selectedRecord.yellankaAmount)}</span>
-        </h3>
-        {yellankaTrips.length === 0 ? (
-          <p className="detail-empty">No Yellanka trips recorded.</p>
-        ) : yellankaTrips.map(({ trip, index }) => (
-          <div
-            className={`detail-line detail-line-yellanka${Number(trip.amount) === 870 ? " detail-line-escort" : ""}`}
-            key={`trip-${index}`}
-          >
-            <div>
-              <strong className="detail-trip-title">
-                Trip {index + 1}
-                {Number(trip.amount) === 870 && <span className="escort-badge">Yellanka · Escort</span>}
-              </strong>
-              <span>{trip.note || "No note"}</span>
+      {isRapido ? (
+        <section className="detail-group">
+          <h3>Trips <span className="detail-group-count">{selectedTrips.length}</span></h3>
+          {selectedTrips.length === 0 ? (
+            <p className="detail-empty">No trips recorded.</p>
+          ) : selectedTrips.map(({ trip, index }) => (
+            <div className="detail-line" key={`trip-${index}`}>
+              <div><strong className="detail-trip-title">Trip {index + 1}</strong></div>
+              <div className="detail-value"><strong>{inr(trip.amount)}</strong></div>
             </div>
-            <div className="detail-value">
-              <strong>{inr(trip.amount)}</strong>
-              <span>{trip.paid ? "Paid" : "Unpaid"}</span>
-            </div>
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+      ) : (
+        <>
+          <section className="detail-group">
+            <h3>
+              Yellanka trips
+              <span className="detail-group-count">{yellankaTrips.length} · {inr(selectedRecord.yellankaAmount)}</span>
+            </h3>
+            {yellankaTrips.length === 0 ? (
+              <p className="detail-empty">No Yellanka trips recorded.</p>
+            ) : yellankaTrips.map(({ trip, index }) => (
+              <div
+                className={`detail-line detail-line-yellanka${Number(trip.amount) === 870 ? " detail-line-escort" : ""}`}
+                key={`trip-${index}`}
+              >
+                <div>
+                  <strong className="detail-trip-title">
+                    Trip {index + 1}
+                    {Number(trip.amount) === 870 && <span className="escort-badge">Yellanka · Escort</span>}
+                  </strong>
+                  <span>{trip.note || "No note"}</span>
+                </div>
+                <div className="detail-value">
+                  <strong>{inr(trip.amount)}</strong>
+                  <span>{trip.paid ? "Paid" : "Unpaid"}</span>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section className="detail-group">
+            <h3 className="detail-group-other">
+              Other trips
+              <span className="detail-group-count">{otherTrips.length} · {inr(selectedRecord.otherTripsAmount)}</span>
+            </h3>
+            {otherTrips.length === 0 ? (
+              <p className="detail-empty">No other trips recorded.</p>
+            ) : otherTrips.map(({ trip, index }) => (
+              <div className="detail-line" key={`trip-${index}`}>
+                <div>
+                  <strong className="detail-trip-title">Trip {index + 1}</strong>
+                  <span>{trip.note || "No note"}</span>
+                </div>
+                <div className="detail-value">
+                  <strong>{inr(trip.amount)}</strong>
+                  <span>{trip.paid ? "Paid" : "Unpaid"}</span>
+                </div>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
 
       <section className="detail-group">
-        <h3 className="detail-group-other">
-          Other trips
-          <span className="detail-group-count">{otherTrips.length} · {inr(selectedRecord.otherTripsAmount)}</span>
-        </h3>
-        {otherTrips.length === 0 ? (
-          <p className="detail-empty">No other trips recorded.</p>
-        ) : otherTrips.map(({ trip, index }) => (
-          <div className="detail-line" key={`trip-${index}`}>
-            <div>
-              <strong className="detail-trip-title">Trip {index + 1}</strong>
-              <span>{trip.note || "No note"}</span>
-            </div>
-            <div className="detail-value">
-              <strong>{inr(trip.amount)}</strong>
-              <span>{trip.paid ? "Paid" : "Unpaid"}</span>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      <section className="detail-group">
         <h3>
-          CNG fills
+          {isRapido ? "Petrol fills" : "CNG fills"}
           <span className="detail-group-count">{selectedRecord.cngFills}</span>
         </h3>
         {selectedRecord.cng.length === 0 ? (
-          <p className="detail-empty">No CNG fills recorded.</p>
+          <p className="detail-empty">No {isRapido ? "petrol" : "CNG"} fills recorded.</p>
         ) : selectedRecord.cng.map((fill, index) => (
           <div className="detail-line" key={`cng-${index}`}>
             <div>
-              <strong>CNG fill {index + 1}</strong>
+              <strong>{isRapido ? "Petrol" : "CNG"} fill {index + 1}</strong>
               <span>{typeof fill === "object" ? fill.note || "No note" : "No note"}</span>
             </div>
             <div className="detail-value">
@@ -114,16 +132,16 @@ export default function RecordDetailsDialog({
       </section>
 
       <section className="detail-totals">
-        <span>{selectedRecord.totalTrips} trips · {selectedRecord.cngFills} CNG fills</span>
-        <strong>Profit {inr(selectedRecord.profit)}</strong>
+        <span>{selectedRecord.totalTrips} trips · {selectedRecord.cngFills} {isRapido ? "petrol fills" : "CNG fills"}</span>
+        <strong>{isRapido ? "Total profit" : "Profit"} {inr(selectedRecord.profit)}</strong>
       </section>
 
-      {isAdmin && (
+      {canEdit && (
         <button type="button" className="save" onClick={() => {
           dialogRef.current?.close();
           onEdit(selectedRecord);
         }}>
-          Edit this record
+          {isRapido ? "Edit this entry" : "Edit this record"}
         </button>
       )}
     </dialog>

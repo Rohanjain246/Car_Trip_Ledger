@@ -9,7 +9,7 @@ import { request } from "./utils/api";
 import type { Palette, Theme, User } from "./types";
 import "./App.css";
 
-type Page = "overview" | "tracker" | "admin";
+type Page = "overview" | "tracker" | "rapido" | "admin";
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -25,6 +25,10 @@ export default function App() {
     const savedPalette = localStorage.getItem("car-tracker-palette");
     return savedPalette === "classic" ? "classic" : "maroon";
   });
+  const [rapidoTheme, setRapidoTheme] = useState(
+    () => localStorage.getItem("car-tracker-rapido-theme") === "true"
+      || localStorage.getItem("car-tracker-palette") === "rapido"
+  );
 
   useEffect(() => {
     localStorage.setItem("car-tracker-theme", theme);
@@ -33,6 +37,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("car-tracker-palette", palette);
   }, [palette]);
+
+  useEffect(() => {
+    localStorage.setItem("car-tracker-rapido-theme", String(rapidoTheme));
+  }, [rapidoTheme]);
 
   useEffect(() => {
     request<{ user: User }>("/api/auth/me")
@@ -83,6 +91,9 @@ export default function App() {
           <button className={`nav-item ${page === "tracker" ? "selected" : ""}`} onClick={() => setPage("tracker")}>
             <span aria-hidden="true">◷</span> Car tracker
           </button>
+          <button className={`nav-item ${page === "rapido" ? "selected" : ""}`} onClick={() => setPage("rapido")}>
+            <span aria-hidden="true">◷</span> Rapido tracker
+          </button>
           {user.role === "admin" && (
             <>
               <p className="nav-label admin-nav-label">MANAGE</p>
@@ -101,15 +112,18 @@ export default function App() {
       </aside>
       <main className="portal-main">
         <header className="topbar">
-          <span className="topbar-page-title">Workspace <span aria-hidden="true">/</span> {page === "admin" ? "People & access" : page === "tracker" ? "Car tracker" : "Overview"}</span>
+          <span className="topbar-page-title">Workspace <span aria-hidden="true">/</span> {page === "admin" ? "People & access" : page === "rapido" ? "Rapido tracker" : page === "tracker" ? "Car tracker" : "Overview"}</span>
           <div className="appearance-controls">
             <div className="appearance-palette" role="group" aria-label="Choose color palette">
               <button
                 type="button"
                 className="appearance-choice classic-choice"
                 aria-label="Classic color palette"
-                aria-pressed={palette === "classic"}
-                onClick={() => setPalette("classic")}
+                aria-pressed={!rapidoTheme && palette === "classic"}
+                onClick={() => {
+                  setPalette("classic");
+                  setRapidoTheme(false);
+                }}
               >
                 <span aria-hidden="true" /> <span>Classic</span>
               </button>
@@ -117,11 +131,25 @@ export default function App() {
                 type="button"
                 className="appearance-choice maroon-choice"
                 aria-label="Maroon color palette"
-                aria-pressed={palette === "maroon"}
-                onClick={() => setPalette("maroon")}
+                aria-pressed={!rapidoTheme && palette === "maroon"}
+                onClick={() => {
+                  setPalette("maroon");
+                  setRapidoTheme(false);
+                }}
               >
                 <span aria-hidden="true" /> <span>Maroon</span>
               </button>
+              {page === "rapido" && (
+                <button
+                  type="button"
+                  className="appearance-choice rapido-choice"
+                  aria-label="Rapido color palette"
+                  aria-pressed={rapidoTheme}
+                  onClick={() => setRapidoTheme((active) => !active)}
+                >
+                  <span aria-hidden="true" /> <span>Rapido</span>
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -151,6 +179,13 @@ export default function App() {
           >
             <span aria-hidden="true">◷</span> Tracker
           </button>
+          <button
+            type="button"
+            aria-current={page === "rapido" ? "page" : undefined}
+            onClick={() => setPage("rapido")}
+          >
+            <span aria-hidden="true">◷</span> Rapido
+          </button>
           {user.role === "admin" && (
             <button
               type="button"
@@ -163,6 +198,7 @@ export default function App() {
         </nav>
         {page === "overview" && <Overview user={user} onOpenTracker={() => setPage("tracker")} />}
         {page === "tracker" && <div className="tracker-wrap"><CarTracker isAdmin={user.role === "admin"} theme={theme} palette={palette} /></div>}
+        {page === "rapido" && <div className="tracker-wrap"><CarTracker isAdmin={user.role === "admin"} theme={theme} palette={rapidoTheme ? "rapido" : palette} source="rapido" trackerName="Rapido tracker" /></div>}
         {page === "admin" && user.role === "admin" && <AdminPanel />}
       </main>
       <Chatbot />
